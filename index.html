@@ -8,7 +8,6 @@
 <meta name="apple-mobile-web-app-title" content="Tracker">
 <meta name="theme-color" content="#F6F7F9">
 <title>My Tracker</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   :root{
     --bg:#F6F7F9;
@@ -44,6 +43,10 @@
   }
   .hdr-right{display:flex;align-items:center;}
 
+  main{flex:1;overflow:hidden;position:relative;}
+  .page{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px;}
+  .page.active{display:flex;}
+
   .weekbar{
     flex:none;margin-top:2px;margin-bottom:10px;
     background:var(--green-soft);color:var(--green);
@@ -52,6 +55,7 @@
     font-variant-numeric:tabular-nums;
   }
 
+  /* ---------- SETTINGS ---------- */
   #settings{
     display:none;flex:none;background:var(--card);border-radius:16px;
     box-shadow:var(--shadow);padding:16px;margin:0 16px 10px;
@@ -71,23 +75,16 @@
   #restoreFile{display:none;}
   .set-note{font-size:11.5px;color:var(--dim);margin-top:10px;line-height:1.5;}
 
-  main{flex:1;overflow:hidden;position:relative;}
-  .page{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px;}
-  .page.active{display:flex;}
-
-  /* ---------- MILEAGE ---------- */
-  #map{
-    height:36vh;min-height:220px;border-radius:20px;flex:none;
-    box-shadow:var(--shadow);z-index:0;
+  /* ---------- MILEAGE (odometer) ---------- */
+  .odo-card{
+    flex:none;background:var(--card);border-radius:22px;box-shadow:var(--shadow);
+    padding:24px 18px;text-align:center;
   }
-  .leaflet-container{background:#EAEDF1;}
-  .stats-row{display:flex;gap:10px;margin-top:12px;flex:none;}
-  .stat{
-    flex:1;background:var(--card);border-radius:16px;padding:12px 6px;
-    text-align:center;box-shadow:var(--shadow);
+  .odo-big{
+    font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1;
+    font-variant-numeric:tabular-nums;
   }
-  .stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
-  .stat .l{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-top:3px;font-weight:600;}
+  .odo-sub{font-size:13px;color:var(--dim);margin-top:8px;font-variant-numeric:tabular-nums;}
   .bigbtn{
     margin-top:14px;flex:none;width:100%;padding:19px;border:none;border-radius:16px;
     font-size:19px;font-weight:700;letter-spacing:.04em;color:#fff;
@@ -97,11 +94,36 @@
   .bigbtn:active{transform:scale(.98);}
   body.tracking #startstop,
   body.clockedin #clockBtn{background:var(--red);box-shadow:0 6px 16px rgba(229,72,77,.35);}
-  .hint{text-align:center;font-size:12px;color:var(--dim);margin:12px 6px 4px;line-height:1.55;flex:none;}
+
+  #odoEntry{
+    display:none;flex:none;background:var(--card);border-radius:16px;
+    box-shadow:var(--shadow);padding:16px;margin-top:12px;
+  }
+  #odoEntry.open{display:block;}
+  #odoEntry label{font-size:14px;font-weight:700;display:block;margin-bottom:8px;}
+  #odoEntry input{
+    width:100%;padding:15px;border-radius:14px;border:1px solid var(--edge);
+    background:var(--bg);color:var(--ink);font-size:22px;font-weight:700;outline:none;
+    text-align:center;font-variant-numeric:tabular-nums;
+  }
+  #odoEntry input:focus{border-color:var(--green);}
+  #tripLabel{
+    display:none;margin-top:10px;font-size:16px !important;font-weight:600 !important;
+    text-align:left !important;
+  }
+  #odoEntry.ending #tripLabel{display:block;}
+  #odoErr{font-size:12.5px;color:var(--red);font-weight:600;margin-top:8px;display:none;}
+  .odo-btns{display:flex;gap:10px;margin-top:12px;}
+  .odo-btns button{
+    flex:1;padding:14px;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;
+  }
+  #odoConfirm{background:var(--green);color:#fff;}
+  #odoCancel{background:var(--bg);color:var(--ink);border:1px solid var(--edge);}
+
   .log-head{display:flex;justify-content:space-between;align-items:center;padding:16px 4px 10px;flex:none;}
   .log-head h2{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);}
   .log-head .total{font-size:13px;font-weight:600;color:var(--amber);font-variant-numeric:tabular-nums;}
-  ul.cardlist{list-style:none;padding-bottom:20px;}
+  ul.cardlist{list-style:none;padding-bottom:20px;flex:none;}
   ul.cardlist li{
     display:flex;justify-content:space-between;align-items:center;
     background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px;
@@ -112,6 +134,16 @@
   .del{background:none;border:none;color:#B6BEC7;font-size:13px;font-weight:600;padding:8px 0 8px 14px;cursor:pointer;flex:none;}
   .del.armed{color:var(--red);}
   .empty{text-align:center;color:var(--dim);font-size:14px;padding:28px 20px;line-height:1.6;}
+
+  ul.months{list-style:none;padding-bottom:24px;flex:none;}
+  ul.months li{
+    display:flex;justify-content:space-between;align-items:center;
+    background:var(--card);border-radius:14px;padding:13px 16px;margin-bottom:8px;
+    box-shadow:var(--shadow);font-variant-numeric:tabular-nums;
+  }
+  ul.months .m-name{font-size:15px;font-weight:700;}
+  ul.months .m-val{font-size:14px;color:var(--dim);font-weight:600;}
+  ul.months .m-val b{color:var(--green);}
 
   /* ---------- TASKS ---------- */
   .task-add{display:flex;flex-direction:column;gap:8px;margin-top:12px;flex:none;}
@@ -136,10 +168,19 @@
     display:inline-block;font-size:12px;font-weight:700;margin-top:4px;
     padding:2px 9px;border-radius:999px;background:var(--bg);color:var(--dim);
   }
-  .due.today{background:#FCF3E3;color:var(--amber);}
+  .due.ok{background:var(--green-soft);color:var(--green);}
+  .due.warn{background:#FCF3E3;color:var(--amber);}
   .due.late{background:var(--red-soft);color:var(--red);}
   li.done .due{background:var(--bg);color:#B6BEC7;}
-  ul#taskList{list-style:none;margin-top:14px;padding-bottom:20px;}
+
+  /* rolling money digits */
+  #earned{display:flex;justify-content:center;}
+  .dslot{height:1em;overflow:hidden;display:inline-block;}
+  .dstrip{display:flex;flex-direction:column;transition:transform .5s cubic-bezier(.25,.75,.3,1);}
+  .dstrip span{height:1em;line-height:1;display:block;}
+  .dchar{display:inline-block;height:1em;line-height:1;}
+  @media (prefers-reduced-motion:reduce){.dstrip{transition:none;}}
+  ul#taskList{list-style:none;margin-top:14px;padding-bottom:20px;flex:none;}
   ul#taskList li{
     display:flex;align-items:center;gap:13px;
     background:var(--card);border-radius:16px;padding:15px 16px;margin-bottom:10px;
@@ -160,7 +201,7 @@
   /* ---------- CLOCK ---------- */
   .clock-card{
     background:var(--card);border-radius:22px;
-    padding:28px 16px 24px;text-align:center;margin-top:12px;flex:none;
+    padding:28px 16px 24px;text-align:center;margin-top:2px;flex:none;
     box-shadow:var(--shadow);
   }
   #earned{
@@ -233,19 +274,27 @@
 
   <!-- MILEAGE -->
   <div class="page active" id="page-mileage">
-    <div class="weekbar" id="weekMiles">This week: 0.0 mi · $0.00</div>
-    <div id="map"></div>
-    <div class="stats-row">
-      <div class="stat"><div class="v" id="miles">0.00</div><div class="l">Miles</div></div>
-      <div class="stat"><div class="v" id="elapsed">0:00</div><div class="l">Time</div></div>
-      <div class="stat"><div class="v" id="speed">0</div><div class="l">MPH</div></div>
-      <div class="stat"><div class="v" id="acc">–</div><div class="l">GPS</div></div>
+    <div class="weekbar" id="monthBar">This month: 0.0 mi · $0.00</div>
+    <div class="odo-card">
+      <div class="odo-big" id="odoBig">Ready</div>
+      <div class="odo-sub" id="odoSub">Tap START and enter your odometer reading</div>
     </div>
     <button id="startstop" class="bigbtn">START</button>
-    <p class="hint">Keep the app open with the screen on while driving — iPhone pauses GPS for web apps when locked.</p>
+    <div id="odoEntry">
+      <label id="odoLabel">Starting odometer</label>
+      <input id="odoInput" type="number" inputmode="numeric" placeholder="e.g. 51230">
+      <input id="tripLabel" type="text" placeholder="Trip label (optional) — e.g. Supply run" enterkeyhint="done">
+      <div id="odoErr"></div>
+      <div class="odo-btns">
+        <button id="odoCancel">Cancel</button>
+        <button id="odoConfirm">Start trip</button>
+      </div>
+    </div>
     <div class="log-head"><h2>Trip log</h2><span class="total" id="tripTotal"></span></div>
     <ul class="cardlist" id="trips"></ul>
-    <div class="empty" id="tripEmpty">No trips yet. Tap Start and drive.</div>
+    <div class="empty" id="tripEmpty">No trips yet. Tap START before you drive.</div>
+    <div class="log-head"><h2>By month</h2></div>
+    <ul class="months" id="monthList"></ul>
   </div>
 
   <!-- CLOCK -->
@@ -278,7 +327,6 @@
   </button>
 </nav>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id);};
@@ -287,8 +335,7 @@
   function load(k,f){ try{var v=JSON.parse(localStorage.getItem(k)); return (v===null||v===undefined)?f:v;}catch(e){return f;} }
   function save(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){ $("status").textContent="Couldn't save data"; } }
 
-  // Two-tap delete: first tap arms ("Sure?"), second tap within 3s deletes.
-  // Avoids confirm() popups, which iOS blocks in home-screen web apps.
+  // Two-tap delete (avoids confirm() popups, which iOS blocks in home-screen web apps)
   function makeDelete(onDelete){
     var del=document.createElement("button");
     del.className="del"; del.textContent="Delete";
@@ -303,22 +350,44 @@
     return del;
   }
 
-  /* ---------- rates + weekly summaries ---------- */
+  /* ---------- rates + summaries ---------- */
   function getRate(){ return load("wage_v1",15.75); }
   function getMileRate(){ return load("mile_rate_v1",0.70); }
   function weekStart(){
     var d=new Date(); d.setHours(0,0,0,0);
-    var day=(d.getDay()+6)%7; // Monday = 0
+    var day=(d.getDay()+6)%7;
     d.setDate(d.getDate()-day);
     return d.getTime();
   }
-  function renderWeek(){
-    var ws=weekStart();
+  function renderMonthBar(){
+    var now=new Date();
+    var ms=new Date(now.getFullYear(),now.getMonth(),1).getTime();
     var mi=0;
-    load("trips_v1",[]).forEach(function(t){ if(t.date>=ws) mi+=t.miles; });
-    $("weekMiles").textContent="This week: "+mi.toFixed(1)+" mi · $"+(mi*getMileRate()).toFixed(2);
-
-    var mins=0,earned=0;
+    load("trips_v1",[]).forEach(function(t){ if(t.date>=ms) mi+=t.miles; });
+    $("monthBar").textContent="This month: "+mi.toFixed(1)+" mi · $"+(mi*getMileRate()).toFixed(2);
+  }
+  function renderMonths(){
+    var groups={};
+    load("trips_v1",[]).forEach(function(t){
+      var d=new Date(t.date);
+      var key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+      if(!groups[key]) groups[key]={mi:0,label:d.toLocaleDateString(undefined,{month:"long",year:"numeric"})};
+      groups[key].mi+=t.miles;
+    });
+    var keys=Object.keys(groups).sort().reverse();
+    var ul=$("monthList"); ul.innerHTML="";
+    keys.forEach(function(k){
+      var g=groups[k];
+      var li=document.createElement("li");
+      var name=document.createElement("span");name.className="m-name";name.textContent=g.label;
+      var val=document.createElement("span");val.className="m-val";
+      val.innerHTML=g.mi.toFixed(1)+" mi · <b>$"+(g.mi*getMileRate()).toFixed(2)+"</b>";
+      li.appendChild(name);li.appendChild(val);
+      ul.appendChild(li);
+    });
+  }
+  function renderWeekClock(){
+    var ws=weekStart(), mins=0, earned=0;
     load("shifts_v1",[]).forEach(function(s){ if(s.in>=ws){ mins+=s.mins; earned+=(s.earned||0); } });
     var start=load("shift_start_v1",null);
     if(start && start>=ws){
@@ -328,7 +397,7 @@
     }
     $("weekClock").textContent="This week: "+Math.floor(mins/60)+"h "+(mins%60)+"m · $"+earned.toFixed(2);
   }
-  setInterval(renderWeek,60000);
+  setInterval(renderWeekClock,60000);
 
   /* ---------- tabs ---------- */
   var navBtns=document.querySelectorAll("nav button");
@@ -339,120 +408,88 @@
       document.querySelectorAll(".page").forEach(function(p){p.classList.remove("active");});
       $("page-"+b.dataset.page).classList.add("active");
       $("pageTitle").textContent=b.dataset.title;
-      if(b.dataset.page==="mileage" && map){ setTimeout(function(){map.invalidateSize();},60); }
     });
   });
 
-  /* ================= MILEAGE ================= */
-  var map=null, meMarker=null, routeLine=null;
-  var watchId=null, timerId=null, wakeLock=null;
-  var trip=null;
-  var statusEl=$("status"), btn=$("startstop");
-
-  function initMap(lat,lon){
-    map=L.map("map",{zoomControl:false,attributionControl:false}).setView([lat,lon],16);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:19}).addTo(map);
-    meMarker=L.circleMarker([lat,lon],{radius:8,color:"#fff",weight:3,fillColor:"#1FA85C",fillOpacity:1}).addTo(map);
+  /* ================= MILEAGE (odometer) ================= */
+  var odoTimer=null;
+  function getOdoTrip(){ return load("odo_trip_v1",null); } // {odo, t}
+  function lastEndOdo(){
+    var trips=load("trips_v1",[]);
+    for(var i=0;i<trips.length;i++){ if(trips[i].endOdo!=null) return trips[i].endOdo; }
+    return null;
   }
-
-  function dist(a,b){
-    var R=6371000,rad=Math.PI/180;
-    var dLat=(b.lat-a.lat)*rad,dLon=(b.lon-a.lon)*rad;
-    var s=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)*Math.sin(dLon/2);
-    return 2*R*Math.atan2(Math.sqrt(s),Math.sqrt(1-s));
-  }
-
-  function onFix(pos){
-    var c=pos.coords;
-    var fix={lat:c.latitude,lon:c.longitude,acc:c.accuracy,t:pos.timestamp};
-    $("acc").textContent = c.accuracy<=15?"good":(c.accuracy<=40?"ok":"weak");
-    if(typeof c.speed==="number"&&c.speed>=0){ $("speed").textContent=Math.round(c.speed*2.23694); }
-
-    if(!map) initMap(fix.lat,fix.lon);
-    meMarker.setLatLng([fix.lat,fix.lon]);
-    if(trip) map.panTo([fix.lat,fix.lon],{animate:true});
-
-    if(c.accuracy>50) return;
-
-    if(trip){
-      if(trip.lastFix){
-        var d=dist(trip.lastFix,fix);
-        var dt=(fix.t-trip.lastFix.t)/1000;
-        var noise=Math.max(5,(trip.lastFix.acc+fix.acc)/4);
-        if(d>noise && (dt<=0 || d/dt<55)){
-          trip.meters+=d;
-          trip.lastFix=fix;
-          routeLine.addLatLng([fix.lat,fix.lon]);
-          $("miles").textContent=(trip.meters/1609.344).toFixed(2);
-        } else if(d<=noise){ trip.lastFix=fix; }
-      } else {
-        trip.lastFix=fix;
-        routeLine.addLatLng([fix.lat,fix.lon]);
-      }
-    }
-  }
-
-  function onErr(err){
-    // Stay quiet unless the user is actually trying to track a trip.
-    if(!trip) return;
-    if(err.code===1){
-      document.querySelector("#page-mileage .hint").textContent=
-        "Location is blocked, so miles can't be counted. Go to Settings → Privacy & Security → Location Services → Safari Websites and choose “While Using”, then reopen the app.";
-      stopTrip(true);
-    } else { statusEl.textContent="Searching GPS…"; }
-  }
-
-  function startWatch(){
-    if(watchId!==null) return;
-    if(!navigator.geolocation){ statusEl.textContent="No location support"; return; }
-    watchId=navigator.geolocation.watchPosition(onFix,onErr,{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
-  }
-
-  async function keepAwake(){
-    try{ if("wakeLock" in navigator){ wakeLock=await navigator.wakeLock.request("screen");
-      wakeLock.addEventListener("release",function(){wakeLock=null;}); } }catch(e){}
-  }
-  document.addEventListener("visibilitychange",function(){
-    if(document.visibilityState==="visible" && trip && !wakeLock) keepAwake();
-  });
-
   function fmtElapsed(ms){
     var s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);
     s%=60;m%=60;
     return h>0? h+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0") : m+":"+String(s).padStart(2,"0");
   }
-
-  function startTrip(){
-    if(!map) initMap(41.0814,-81.5190);
-    trip={startTime:Date.now(),meters:0,lastFix:null};
-    if(routeLine) map.removeLayer(routeLine);
-    routeLine=L.polyline([],{color:"#E5484D",weight:5,opacity:.95}).addTo(map);
-    document.body.classList.add("tracking");
-    btn.textContent="STOP";
-    statusEl.textContent="Tracking";statusEl.classList.add("live");
-    $("miles").textContent="0.00";$("elapsed").textContent="0:00";
-    timerId=setInterval(function(){$("elapsed").textContent=fmtElapsed(Date.now()-trip.startTime);},1000);
-    startWatch(); keepAwake();
-  }
-
-  function stopTrip(discard){
-    if(timerId){clearInterval(timerId);timerId=null;}
-    if(wakeLock){wakeLock.release();wakeLock=null;}
-    document.body.classList.remove("tracking");
-    btn.textContent="START";
-    statusEl.textContent="Ready";statusEl.classList.remove("live");
-    if(trip && !discard){
-      var miles=trip.meters/1609.344;
-      if(miles>=0.01){
-        var trips=load("trips_v1",[]);
-        trips.unshift({date:trip.startTime,miles:Math.round(miles*100)/100,mins:Math.round((Date.now()-trip.startTime)/60000)});
-        save("trips_v1",trips); renderTrips();
-      } else { statusEl.textContent="Trip too short — not saved"; }
+  function renderOdo(){
+    var t=getOdoTrip();
+    if(t){
+      document.body.classList.add("tracking");
+      $("startstop").textContent="STOP";
+      $("status").textContent="Trip in progress";$("status").classList.add("live");
+      $("odoBig").textContent=Number(t.odo).toLocaleString();
+      if(!odoTimer) odoTimer=setInterval(tickOdo,1000);
+      tickOdo();
+    } else {
+      document.body.classList.remove("tracking");
+      $("startstop").textContent="START";
+      $("status").textContent="Ready";$("status").classList.remove("live");
+      $("odoBig").textContent="Ready";
+      $("odoSub").textContent="Tap START and enter your odometer reading";
+      if(odoTimer){clearInterval(odoTimer);odoTimer=null;}
     }
-    trip=null;
+  }
+  function tickOdo(){
+    var t=getOdoTrip(); if(!t)return;
+    $("odoSub").textContent="Started at "+Number(t.odo).toLocaleString()+" mi · "+fmtElapsed(Date.now()-t.t)+" elapsed";
   }
 
-  btn.addEventListener("click",function(){ trip?stopTrip(false):startTrip(); });
+  function openEntry(starting){
+    $("odoLabel").textContent = starting?"Starting odometer":"Ending odometer";
+    $("odoConfirm").textContent = starting?"Start trip":"Save trip";
+    $("odoEntry").classList.toggle("ending",!starting);
+    $("tripLabel").value="";
+    var pre = starting ? lastEndOdo() : null;
+    $("odoInput").value = pre!=null ? pre : "";
+    $("odoErr").style.display="none";
+    $("odoEntry").classList.add("open");
+    $("odoInput").focus();
+  }
+  function closeEntry(){ $("odoEntry").classList.remove("open"); }
+  function entryErr(msg){ var e=$("odoErr"); e.textContent=msg; e.style.display="block"; }
+
+  $("startstop").addEventListener("click",function(){
+    if($("odoEntry").classList.contains("open")){ closeEntry(); return; }
+    openEntry(!getOdoTrip());
+  });
+  $("odoCancel").addEventListener("click",closeEntry);
+  $("odoInput").addEventListener("keydown",function(e){ if(e.key==="Enter"){ $("odoConfirm").click(); } });
+  $("odoConfirm").addEventListener("click",function(){
+    var v=parseFloat($("odoInput").value);
+    if(isNaN(v)||v<0||v>9999999){ entryErr("Enter a valid odometer number."); return; }
+    var t=getOdoTrip();
+    if(!t){
+      save("odo_trip_v1",{odo:v,t:Date.now()});
+      closeEntry(); renderOdo();
+    } else {
+      if(v<=t.odo){ entryErr("Ending reading must be higher than "+Number(t.odo).toLocaleString()+"."); return; }
+      var miles=v-t.odo;
+      if(miles>2000){ entryErr("That's "+miles.toFixed(0)+" miles — double-check the number."); return; }
+      var trips=load("trips_v1",[]);
+      trips.unshift({
+        date:t.t, miles:Math.round(miles*100)/100,
+        mins:Math.round((Date.now()-t.t)/60000),
+        startOdo:t.odo, endOdo:v,
+        label:$("tripLabel").value.trim()||null
+      });
+      save("trips_v1",trips);
+      save("odo_trip_v1",null);
+      closeEntry(); renderOdo(); renderTrips();
+    }
+  });
 
   function renderTrips(){
     var trips=load("trips_v1",[]);
@@ -464,11 +501,12 @@
       var li=document.createElement("li");
       var left=document.createElement("div");
       var main=document.createElement("div");main.className="card-main";
-      main.textContent=t.miles.toFixed(2)+" mi · $"+(t.miles*getMileRate()).toFixed(2);
+      main.textContent=t.miles.toFixed(1)+" mi · $"+(t.miles*getMileRate()).toFixed(2);
       var d=new Date(t.date);
       var meta=document.createElement("div");meta.className="card-meta";
-      meta.textContent=d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" · "+
-        d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})+" · "+t.mins+" min";
+      var odoTxt=(t.startOdo!=null)?" · "+Number(t.startOdo).toLocaleString()+" \u2192 "+Number(t.endOdo).toLocaleString():"";
+      var labelTxt=t.label?t.label+" · ":"";
+      meta.textContent=labelTxt+d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+odoTxt;
       left.appendChild(main);left.appendChild(meta);
       var del=makeDelete(function(){
         var a=load("trips_v1",[]);a.splice(i,1);save("trips_v1",a);renderTrips();
@@ -476,7 +514,7 @@
       li.appendChild(left);li.appendChild(del);ul.appendChild(li);
     });
     $("tripTotal").textContent=trips.length?"Total "+total.toFixed(1)+" mi · $"+(total*getMileRate()).toFixed(2):"";
-    renderWeek();
+    renderMonthBar(); renderMonths();
   }
 
   /* ================= TASKS ================= */
@@ -488,22 +526,26 @@
     return tasks;
   }
   function dueBadge(due){
-    // due is "YYYY-MM-DD"
     var parts=due.split("-");
     var d=new Date(+parts[0],+parts[1]-1,+parts[2]);
     var today=new Date(); today.setHours(0,0,0,0);
     var diff=Math.round((d-today)/86400000);
     var span=document.createElement("span");
     span.className="due";
-    if(diff<0){ span.classList.add("late"); span.textContent="Overdue · "+d.toLocaleDateString(undefined,{month:"short",day:"numeric"}); }
-    else if(diff===0){ span.classList.add("today"); span.textContent="Due today"; }
-    else if(diff===1){ span.textContent="Due tomorrow"; }
-    else { span.textContent="Due "+d.toLocaleDateString(undefined,{month:"short",day:"numeric"}); }
+    // 30+ days: green · 11–29 days: yellow · 10 or fewer: red
+    if(diff<0){ span.classList.add("late"); span.textContent=(-diff)+(diff===-1?" day":" days")+" overdue"; }
+    else if(diff===0){ span.classList.add("late"); span.textContent="Due today"; }
+    else if(diff===1){ span.classList.add("late"); span.textContent="1 day left"; }
+    else {
+      span.textContent=diff+" days left";
+      if(diff>=30) span.classList.add("ok");
+      else if(diff>10) span.classList.add("warn");
+      else span.classList.add("late");
+    }
     return span;
   }
   function renderTasks(){
     var tasks=getTasks().slice();
-    // Not-done first; within each group, dated tasks soonest-first, undated last
     tasks.sort(function(a,b){
       if(!!a.done!==!!b.done) return a.done?1:-1;
       if(a.due&&b.due) return a.due<b.due?-1:(a.due>b.due?1:0);
@@ -548,6 +590,37 @@
   var clockTimer=null;
   function getShiftStart(){ return load("shift_start_v1",null); }
 
+  // Odometer-style rolling digits for the money counter
+  var earnedCache="";
+  function setEarned(str){
+    var el=$("earned");
+    if(str.length!==earnedCache.length){
+      el.innerHTML="";
+      for(var i=0;i<str.length;i++){
+        var ch=str[i];
+        if(ch>="0"&&ch<="9"){
+          var slot=document.createElement("span");slot.className="dslot";
+          var strip=document.createElement("span");strip.className="dstrip";
+          for(var n=0;n<10;n++){var s=document.createElement("span");s.textContent=n;strip.appendChild(s);}
+          strip.style.transform="translateY(-"+ch+"em)";
+          slot.appendChild(strip);el.appendChild(slot);
+        } else {
+          var c=document.createElement("span");c.className="dchar";c.textContent=ch;el.appendChild(c);
+        }
+      }
+      earnedCache=str;
+      return;
+    }
+    var slots=el.children;
+    for(var j=0;j<str.length;j++){
+      var nc=str[j];
+      if(nc!==earnedCache[j] && nc>="0"&&nc<="9"){
+        var stripEl=slots[j].firstChild;
+        if(stripEl && stripEl.className==="dstrip") stripEl.style.transform="translateY(-"+nc+"em)";
+      }
+    }
+    earnedCache=str;
+  }
   function renderClock(){
     var start=getShiftStart();
     if(start){
@@ -560,7 +633,7 @@
       $("clockBtn").textContent="CLOCK IN";
       $("shiftLabel").textContent="Not clocked in";
       $("shiftTime").textContent="0:00:00";
-      $("earned").textContent="$0.00";
+      setEarned("$0.00");
       if(clockTimer){clearInterval(clockTimer);clockTimer=null;}
     }
   }
@@ -570,16 +643,14 @@
     var s=Math.floor(ms/1000);
     var h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;
     $("shiftTime").textContent=h+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");
-    var earned=(ms/3600000)*getRate();
-    $("earned").textContent="$"+earned.toFixed(2);
+    setEarned("$"+(ms/3600000*getRate()).toFixed(2));
   }
   $("clockBtn").addEventListener("click",function(){
     var start=getShiftStart();
     if(start){
       var mins=Math.round((Date.now()-start)/60000);
-      var rate=getRate();
       var shifts=load("shifts_v1",[]);
-      shifts.unshift({in:start,out:Date.now(),mins:mins,earned:Math.round((Date.now()-start)/3600000*rate*100)/100});
+      shifts.unshift({in:start,out:Date.now(),mins:mins,earned:Math.round((Date.now()-start)/3600000*getRate()*100)/100});
       save("shifts_v1",shifts);
       save("shift_start_v1",null);
       renderClock();renderShifts();
@@ -602,7 +673,7 @@
       var d1=new Date(s.in),d2=new Date(s.out);
       var meta=document.createElement("div");meta.className="card-meta";
       meta.textContent=d1.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" · "+
-        d1.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})+" → "+
+        d1.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})+" \u2192 "+
         d2.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
       left.appendChild(main);left.appendChild(meta);
       var del=makeDelete(function(){
@@ -611,7 +682,7 @@
       li.appendChild(left);li.appendChild(del);ul.appendChild(li);
     });
     $("shiftTotal").textContent=shifts.length?Math.floor(totalMins/60)+"h "+(totalMins%60)+"m · $"+totalEarned.toFixed(2):"";
-    renderWeek();
+    renderWeekClock();
   }
 
   /* ================= SETTINGS / BACKUP ================= */
@@ -635,7 +706,8 @@
     var data={
       trips:load("trips_v1",[]), shifts:load("shifts_v1",[]),
       tasks:load("tasks_v1",[]), wage:getRate(), mileRate:getMileRate(),
-      shiftStart:load("shift_start_v1",null), savedAt:new Date().toISOString()
+      shiftStart:load("shift_start_v1",null), odoTrip:load("odo_trip_v1",null),
+      savedAt:new Date().toISOString()
     };
     var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
     var a=document.createElement("a");
@@ -656,7 +728,8 @@
         if(d.wage) save("wage_v1",d.wage);
         if(d.mileRate!=null) save("mile_rate_v1",d.mileRate);
         if(d.shiftStart!==undefined) save("shift_start_v1",d.shiftStart);
-        renderTrips();renderTasks();renderShifts();renderClock();
+        if(d.odoTrip!==undefined) save("odo_trip_v1",d.odoTrip);
+        renderTrips();renderTasks();renderShifts();renderClock();renderOdo();
         $("status").textContent="Backup restored";
       }catch(e){ $("status").textContent="That file isn't a valid backup"; }
     };
@@ -674,12 +747,11 @@
     if(params.has("clockout") && getShiftStart()){
       $("clockBtn").click();
     }
-    history.replaceState(null,"",location.pathname); // clean the URL so reloads don't re-trigger
+    history.replaceState(null,"",location.pathname);
   }
 
   /* ---------- boot ---------- */
-  renderTrips();renderTasks();renderClock();renderShifts();renderWeek();
-  startWatch();
+  renderTrips();renderTasks();renderClock();renderShifts();renderOdo();renderWeekClock();
 })();
 </script>
 </body>
