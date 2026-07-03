@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tracker">
+<meta name="theme-color" content="#F6F7F9">
+<title>My Tracker</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root{
+    --bg:#F6F7F9;
+    --card:#FFFFFF;
+    --edge:#E7EAEE;
+    --ink:#171B20;
+    --dim:#6B7580;
+    --green:#1FA85C;
+    --green-soft:#E7F6EE;
+    --red:#E5484D;
+    --red-soft:#FDEBEC;
+    --amber:#B77911;
+    --shadow:0 1px 2px rgba(16,20,24,.05),0 4px 14px rgba(16,20,24,.05);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;height:100vh;height:100dvh;
+    overflow:hidden;user-select:none;-webkit-user-select:none;
+  }
+  header{
+    padding:calc(12px + env(safe-area-inset-top)) 20px 10px;
+    display:flex;justify-content:space-between;align-items:baseline;flex:none;
+  }
+  header h1{font-size:22px;font-weight:700;letter-spacing:-.02em;}
+  #status{font-size:13px;color:var(--dim);font-weight:500;}
+  #status.live{color:var(--green);}
+
+  main{flex:1;overflow:hidden;position:relative;}
+  .page{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px;}
+  .page.active{display:flex;}
+
+  /* ---------- MILEAGE ---------- */
+  #map{
+    height:36vh;min-height:220px;border-radius:20px;flex:none;
+    box-shadow:var(--shadow);z-index:0;
+  }
+  .leaflet-container{background:#EAEDF1;}
+  .stats-row{display:flex;gap:10px;margin-top:12px;flex:none;}
+  .stat{
+    flex:1;background:var(--card);border-radius:16px;padding:12px 6px;
+    text-align:center;box-shadow:var(--shadow);
+  }
+  .stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
+  .stat .l{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-top:3px;font-weight:600;}
+  .bigbtn{
+    margin-top:14px;flex:none;width:100%;padding:19px;border:none;border-radius:16px;
+    font-size:19px;font-weight:700;letter-spacing:.04em;color:#fff;
+    background:var(--green);box-shadow:0 6px 16px rgba(31,168,92,.35);cursor:pointer;
+    transition:transform .08s;
+  }
+  .bigbtn:active{transform:scale(.98);}
+  body.tracking #startstop,
+  body.clockedin #clockBtn{background:var(--red);box-shadow:0 6px 16px rgba(229,72,77,.35);}
+  .hint{text-align:center;font-size:12px;color:var(--dim);margin:12px 6px 4px;line-height:1.55;flex:none;}
+  .log-head{display:flex;justify-content:space-between;align-items:center;padding:16px 4px 10px;flex:none;}
+  .log-head h2{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);}
+  .log-head .total{font-size:13px;font-weight:600;color:var(--amber);font-variant-numeric:tabular-nums;}
+  ul.cardlist{list-style:none;padding-bottom:20px;}
+  ul.cardlist li{
+    display:flex;justify-content:space-between;align-items:center;
+    background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px;
+    box-shadow:var(--shadow);
+  }
+  .card-main{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
+  .card-meta{font-size:13px;color:var(--dim);margin-top:3px;font-variant-numeric:tabular-nums;}
+  .del{background:none;border:none;color:#B6BEC7;font-size:13px;font-weight:600;padding:8px 0 8px 14px;cursor:pointer;flex:none;}
+  .del.armed{color:var(--red);}
+  .rate-row input{
+    width:70px;border:none;background:none;color:var(--green);
+    font-size:13.5px;font-weight:700;outline:none;text-align:center;
+  }
+  .empty{text-align:center;color:var(--dim);font-size:14px;padding:28px 20px;line-height:1.6;}
+
+  /* ---------- TASKS ---------- */
+  .task-add{display:flex;gap:10px;margin-top:12px;flex:none;}
+  .task-add input{
+    flex:1;padding:15px;border-radius:14px;border:1px solid var(--edge);
+    background:var(--card);color:var(--ink);font-size:16px;outline:none;box-shadow:var(--shadow);
+  }
+  .task-add input:focus{border-color:var(--green);}
+  .task-add input::placeholder{color:#A7AFB8;}
+  .task-add button{
+    padding:0 22px;border:none;border-radius:14px;background:var(--green);
+    color:#fff;font-size:15px;font-weight:700;cursor:pointer;
+    box-shadow:0 4px 12px rgba(31,168,92,.3);
+  }
+  ul#taskList{list-style:none;margin-top:14px;padding-bottom:20px;}
+  ul#taskList li{
+    display:flex;align-items:center;gap:13px;
+    background:var(--card);border-radius:16px;padding:15px 16px;margin-bottom:10px;
+    box-shadow:var(--shadow);
+  }
+  .chk{
+    width:26px;height:26px;border-radius:50%;border:2px solid #C9D0D8;
+    flex:none;background:none;cursor:pointer;position:relative;
+  }
+  li.done .chk{background:var(--green);border-color:var(--green);}
+  li.done .chk::after{
+    content:"";position:absolute;left:8px;top:4px;width:5px;height:10px;
+    border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);
+  }
+  .task-text{flex:1;font-size:16px;line-height:1.35;}
+  li.done .task-text{color:#A7AFB8;text-decoration:line-through;}
+
+  /* ---------- CLOCK ---------- */
+  .clock-card{
+    background:var(--card);border-radius:22px;
+    padding:28px 16px 24px;text-align:center;margin-top:12px;flex:none;
+    box-shadow:var(--shadow);
+  }
+  #earned{
+    font-size:56px;font-weight:800;letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;line-height:1;color:var(--green);
+  }
+  body:not(.clockedin) #earned{color:var(--ink);}
+  #shiftTime{
+    font-size:17px;font-weight:600;color:var(--dim);
+    font-variant-numeric:tabular-nums;margin-top:10px;
+  }
+  #shiftLabel{font-size:12.5px;color:var(--dim);margin-top:5px;}
+  .rate-row{
+    display:inline-flex;align-items:center;gap:6px;margin-top:14px;
+    background:var(--green-soft);color:var(--green);
+    padding:7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;
+    border:none;cursor:pointer;
+  }
+  #clockBtn{margin-top:14px;}
+
+  /* ---------- TAB BAR ---------- */
+  nav{
+    flex:none;display:flex;background:var(--card);
+    border-top:1px solid var(--edge);
+    padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  }
+  nav button{
+    flex:1;background:none;border:none;color:#A0A8B1;
+    font-size:11px;font-weight:600;cursor:pointer;
+    padding:8px 0 4px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  }
+  nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  nav button.on{color:var(--green);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="pageTitle">Mileage</h1>
+  <span id="status">Ready</span>
+</header>
+
+<main>
+  <!-- TASKS -->
+  <div class="page" id="page-task">
+    <div class="task-add">
+      <input id="taskInput" type="text" placeholder="Add a task…" enterkeyhint="done">
+      <button id="taskAdd">Add</button>
+    </div>
+    <ul id="taskList"></ul>
+    <div class="empty" id="taskEmpty">No tasks yet.</div>
+  </div>
+
+  <!-- MILEAGE -->
+  <div class="page active" id="page-mileage">
+    <div id="map"></div>
+    <div class="stats-row">
+      <div class="stat"><div class="v" id="miles">0.00</div><div class="l">Miles</div></div>
+      <div class="stat"><div class="v" id="elapsed">0:00</div><div class="l">Time</div></div>
+      <div class="stat"><div class="v" id="speed">0</div><div class="l">MPH</div></div>
+      <div class="stat"><div class="v" id="acc">–</div><div class="l">GPS</div></div>
+    </div>
+    <button id="startstop" class="bigbtn">START</button>
+    <p class="hint">Keep the app open with the screen on while driving — iPhone pauses GPS for web apps when locked.</p>
+    <div class="log-head"><h2>Trip log</h2><span class="total" id="tripTotal"></span></div>
+    <ul class="cardlist" id="trips"></ul>
+    <div class="empty" id="tripEmpty">No trips yet. Tap Start and drive.</div>
+  </div>
+
+  <!-- CLOCK -->
+  <div class="page" id="page-clock">
+    <div class="clock-card">
+      <div id="earned">$0.00</div>
+      <div id="shiftTime">0:00:00</div>
+      <div id="shiftLabel">Not clocked in</div>
+      <button class="rate-row" id="rateBtn">$<span id="rateVal">15.75</span>/hr · edit</button>
+    </div>
+    <button id="clockBtn" class="bigbtn">CLOCK IN</button>
+    <div class="log-head"><h2>Shifts</h2><span class="total" id="shiftTotal"></span></div>
+    <ul class="cardlist" id="shifts"></ul>
+    <div class="empty" id="shiftEmpty">No shifts yet.</div>
+  </div>
+</main>
+
+<nav>
+  <button data-page="task" data-title="Task">
+    <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>
+    Task
+  </button>
+  <button data-page="mileage" data-title="Mileage" class="on">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13l3-4M12 3v2"/></svg>
+    Mileage
+  </button>
+  <button data-page="clock" data-title="Clock In">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    Clock In
+  </button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+
+  /* ---------- storage ---------- */
+  function load(k,f){ try{var v=JSON.parse(localStorage.getItem(k)); return (v===null||v===undefined)?f:v;}catch(e){return f;} }
+  function save(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){ $("status").textContent="Couldn't save data"; } }
+
+  // Two-tap delete: first tap arms ("Sure?"), second tap within 3s deletes.
+  // Avoids confirm() popups, which iOS blocks in home-screen web apps.
+  function makeDelete(onDelete){
+    var del=document.createElement("button");
+    del.className="del"; del.textContent="Delete";
+    var armed=false, resetId=null;
+    del.addEventListener("click",function(){
+      if(armed){ clearTimeout(resetId); onDelete(); return; }
+      armed=true; del.textContent="Sure?"; del.classList.add("armed");
+      resetId=setTimeout(function(){
+        armed=false; del.textContent="Delete"; del.classList.remove("armed");
+      },3000);
+    });
+    return del;
+  }
+
+  /* ---------- tabs ---------- */
+  var navBtns=document.querySelectorAll("nav button");
+  navBtns.forEach(function(b){
+    b.addEventListener("click",function(){
+      navBtns.forEach(function(x){x.classList.remove("on");});
+      b.classList.add("on");
+      document.querySelectorAll(".page").forEach(function(p){p.classList.remove("active");});
+      $("page-"+b.dataset.page).classList.add("active");
+      $("pageTitle").textContent=b.dataset.title;
+      if(b.dataset.page==="mileage" && map){ setTimeout(function(){map.invalidateSize();},60); }
+    });
+  });
+
+  /* ================= MILEAGE ================= */
+  var map=null, meMarker=null, routeLine=null;
+  var watchId=null, timerId=null, wakeLock=null;
+  var trip=null;
+  var statusEl=$("status"), btn=$("startstop");
+
+  function initMap(lat,lon){
+    map=L.map("map",{zoomControl:false,attributionControl:false}).setView([lat,lon],16);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:19}).addTo(map);
+    meMarker=L.circleMarker([lat,lon],{radius:8,color:"#fff",weight:3,fillColor:"#1FA85C",fillOpacity:1}).addTo(map);
+  }
+
+  function dist(a,b){
+    var R=6371000,rad=Math.PI/180;
+    var dLat=(b.lat-a.lat)*rad,dLon=(b.lon-a.lon)*rad;
+    var s=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)*Math.sin(dLon/2);
+    return 2*R*Math.atan2(Math.sqrt(s),Math.sqrt(1-s));
+  }
+
+  function onFix(pos){
+    var c=pos.coords;
+    var fix={lat:c.latitude,lon:c.longitude,acc:c.accuracy,t:pos.timestamp};
+    $("acc").textContent = c.accuracy<=15?"good":(c.accuracy<=40?"ok":"weak");
+    if(typeof c.speed==="number"&&c.speed>=0){ $("speed").textContent=Math.round(c.speed*2.23694); }
+
+    if(!map) initMap(fix.lat,fix.lon);
+    meMarker.setLatLng([fix.lat,fix.lon]);
+    if(trip) map.panTo([fix.lat,fix.lon],{animate:true});
+
+    if(c.accuracy>50) return;
+
+    if(trip){
+      if(trip.lastFix){
+        var d=dist(trip.lastFix,fix);
+        var dt=(fix.t-trip.lastFix.t)/1000;
+        var noise=Math.max(5,(trip.lastFix.acc+fix.acc)/4);
+        if(d>noise && (dt<=0 || d/dt<55)){
+          trip.meters+=d;
+          trip.lastFix=fix;
+          routeLine.addLatLng([fix.lat,fix.lon]);
+          $("miles").textContent=(trip.meters/1609.344).toFixed(2);
+        } else if(d<=noise){ trip.lastFix=fix; }
+      } else {
+        trip.lastFix=fix;
+        routeLine.addLatLng([fix.lat,fix.lon]);
+      }
+    }
+  }
+
+  function onErr(err){
+    // Stay quiet unless the user is actually trying to track a trip.
+    if(!trip) return;
+    if(err.code===1){
+      document.querySelector("#page-mileage .hint").textContent=
+        "Location is blocked, so miles can't be counted. Go to Settings → Privacy & Security → Location Services → Safari Websites and choose “While Using”, then reopen the app.";
+      stopTrip(true);
+    } else { statusEl.textContent="Searching GPS…"; }
+  }
+
+  function startWatch(){
+    if(watchId!==null) return;
+    if(!navigator.geolocation){ statusEl.textContent="No location support"; return; }
+    watchId=navigator.geolocation.watchPosition(onFix,onErr,{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+  }
+
+  async function keepAwake(){
+    try{ if("wakeLock" in navigator){ wakeLock=await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release",function(){wakeLock=null;}); } }catch(e){}
+  }
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible" && trip && !wakeLock) keepAwake();
+  });
+
+  function fmtElapsed(ms){
+    var s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);
+    s%=60;m%=60;
+    return h>0? h+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0") : m+":"+String(s).padStart(2,"0");
+  }
+
+  function startTrip(){
+    if(!map) initMap(41.0814,-81.5190);
+    trip={startTime:Date.now(),meters:0,lastFix:null};
+    if(routeLine) map.removeLayer(routeLine);
+    routeLine=L.polyline([],{color:"#E5484D",weight:5,opacity:.95}).addTo(map);
+    document.body.classList.add("tracking");
+    btn.textContent="STOP";
+    statusEl.textContent="Tracking";statusEl.classList.add("live");
+    $("miles").textContent="0.00";$("elapsed").textContent="0:00";
+    timerId=setInterval(function(){$("elapsed").textContent=fmtElapsed(Date.now()-trip.startTime);},1000);
+    startWatch(); keepAwake();
+  }
+
+  function stopTrip(discard){
+    if(timerId){clearInterval(timerId);timerId=null;}
+    if(wakeLock){wakeLock.release();wakeLock=null;}
+    document.body.classList.remove("tracking");
+    btn.textContent="START";
+    statusEl.textContent="Ready";statusEl.classList.remove("live");
+    if(trip && !discard){
+      var miles=trip.meters/1609.344;
+      if(miles>=0.01){
+        var trips=load("trips_v1",[]);
+        trips.unshift({date:trip.startTime,miles:Math.round(miles*100)/100,mins:Math.round((Date.now()-trip.startTime)/60000)});
+        save("trips_v1",trips); renderTrips();
+      } else { statusEl.textContent="Trip too short — not saved"; }
+    }
+    trip=null;
+  }
+
+  btn.addEventListener("click",function(){ trip?stopTrip(false):startTrip(); });
+
+  function renderTrips(){
+    var trips=load("trips_v1",[]);
+    var ul=$("trips"); ul.innerHTML="";
+    $("tripEmpty").style.display=trips.length?"none":"block";
+    var total=0;
+    trips.forEach(function(t,i){
+      total+=t.miles;
+      var li=document.createElement("li");
+      var left=document.createElement("div");
+      var main=document.createElement("div");main.className="card-main";main.textContent=t.miles.toFixed(2)+" mi";
+      var d=new Date(t.date);
+      var meta=document.createElement("div");meta.className="card-meta";
+      meta.textContent=d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" · "+
+        d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})+" · "+t.mins+" min";
+      left.appendChild(main);left.appendChild(meta);
+      var del=makeDelete(function(){
+        var a=load("trips_v1",[]);a.splice(i,1);save("trips_v1",a);renderTrips();
+      });
+      li.appendChild(left);li.appendChild(del);ul.appendChild(li);
+    });
+    $("tripTotal").textContent=trips.length?"Total "+total.toFixed(1)+" mi":"";
+  }
+
+  /* ================= TASKS ================= */
+  function renderTasks(){
+    var tasks=load("tasks_v1",[]);
+    var ul=$("taskList"); ul.innerHTML="";
+    $("taskEmpty").style.display=tasks.length?"none":"block";
+    tasks.forEach(function(t,i){
+      var li=document.createElement("li"); if(t.done)li.classList.add("done");
+      var chk=document.createElement("button");chk.className="chk";
+      chk.addEventListener("click",function(){
+        var a=load("tasks_v1",[]);a[i].done=!a[i].done;save("tasks_v1",a);renderTasks();
+      });
+      var txt=document.createElement("div");txt.className="task-text";txt.textContent=t.text;
+      var del=makeDelete(function(){
+        var a=load("tasks_v1",[]);a.splice(i,1);save("tasks_v1",a);renderTasks();
+      });
+      li.appendChild(chk);li.appendChild(txt);li.appendChild(del);ul.appendChild(li);
+    });
+  }
+  function addTask(){
+    var v=$("taskInput").value.trim();
+    if(!v)return;
+    var a=load("tasks_v1",[]);a.unshift({text:v,done:false});save("tasks_v1",a);
+    $("taskInput").value="";renderTasks();
+  }
+  $("taskAdd").addEventListener("click",addTask);
+  $("taskInput").addEventListener("keydown",function(e){if(e.key==="Enter"){addTask();this.blur();}});
+
+  /* ================= CLOCK + EARNINGS ================= */
+  var clockTimer=null;
+  function getRate(){ return load("wage_v1",15.75); }
+  function getShiftStart(){ return load("shift_start_v1",null); }
+
+  $("rateVal").textContent=getRate().toFixed(2);
+  $("rateBtn").addEventListener("click",function(){
+    if(document.getElementById("rateInput"))return; // already editing
+    var span=$("rateVal");
+    var inp=document.createElement("input");
+    inp.id="rateInput";inp.type="number";inp.inputMode="decimal";inp.step="0.01";
+    inp.value=getRate().toFixed(2);
+    span.textContent="";span.appendChild(inp);
+    inp.focus();inp.select();
+    function commit(){
+      var n=parseFloat(inp.value);
+      if(!isNaN(n)&&n>0&&n<1000) save("wage_v1",n);
+      span.textContent=getRate().toFixed(2);
+      tickClock();
+    }
+    inp.addEventListener("blur",commit);
+    inp.addEventListener("keydown",function(e){if(e.key==="Enter")inp.blur();});
+    inp.addEventListener("click",function(e){e.stopPropagation();});
+  });
+
+  function renderClock(){
+    var start=getShiftStart();
+    if(start){
+      document.body.classList.add("clockedin");
+      $("clockBtn").textContent="CLOCK OUT";
+      $("shiftLabel").textContent="Clocked in at "+new Date(start).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+      if(!clockTimer){ clockTimer=setInterval(tickClock,1000); tickClock(); }
+    } else {
+      document.body.classList.remove("clockedin");
+      $("clockBtn").textContent="CLOCK IN";
+      $("shiftLabel").textContent="Not clocked in";
+      $("shiftTime").textContent="0:00:00";
+      $("earned").textContent="$0.00";
+      if(clockTimer){clearInterval(clockTimer);clockTimer=null;}
+    }
+  }
+  function tickClock(){
+    var start=getShiftStart(); if(!start)return;
+    var ms=Date.now()-start;
+    var s=Math.floor(ms/1000);
+    var h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;
+    $("shiftTime").textContent=h+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");
+    var earned=(ms/3600000)*getRate();
+    $("earned").textContent="$"+earned.toFixed(2);
+  }
+  $("clockBtn").addEventListener("click",function(){
+    var start=getShiftStart();
+    if(start){
+      var mins=Math.round((Date.now()-start)/60000);
+      var rate=getRate();
+      var shifts=load("shifts_v1",[]);
+      shifts.unshift({in:start,out:Date.now(),mins:mins,earned:Math.round((Date.now()-start)/3600000*rate*100)/100});
+      save("shifts_v1",shifts);
+      save("shift_start_v1",null);
+      renderClock();renderShifts();
+    } else {
+      save("shift_start_v1",Date.now());
+      renderClock();
+    }
+  });
+  function renderShifts(){
+    var shifts=load("shifts_v1",[]);
+    var ul=$("shifts");ul.innerHTML="";
+    $("shiftEmpty").style.display=shifts.length?"none":"block";
+    var totalMins=0,totalEarned=0;
+    shifts.forEach(function(s,i){
+      totalMins+=s.mins; totalEarned+=(s.earned||0);
+      var li=document.createElement("li");
+      var left=document.createElement("div");
+      var main=document.createElement("div");main.className="card-main";
+      main.textContent=Math.floor(s.mins/60)+"h "+(s.mins%60)+"m"+(s.earned!=null?" · $"+s.earned.toFixed(2):"");
+      var d1=new Date(s.in),d2=new Date(s.out);
+      var meta=document.createElement("div");meta.className="card-meta";
+      meta.textContent=d1.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" · "+
+        d1.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})+" → "+
+        d2.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+      left.appendChild(main);left.appendChild(meta);
+      var del=makeDelete(function(){
+        var a=load("shifts_v1",[]);a.splice(i,1);save("shifts_v1",a);renderShifts();
+      });
+      li.appendChild(left);li.appendChild(del);ul.appendChild(li);
+    });
+    $("shiftTotal").textContent=shifts.length?Math.floor(totalMins/60)+"h "+(totalMins%60)+"m · $"+totalEarned.toFixed(2):"";
+  }
+
+  /* ---------- boot ---------- */
+  renderTrips();renderTasks();renderClock();renderShifts();
+  startWatch();
+})();
+</script>
+</body>
+</html>
