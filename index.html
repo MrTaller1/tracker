@@ -38,6 +38,38 @@
   header h1{font-size:22px;font-weight:700;letter-spacing:-.02em;}
   #status{font-size:13px;color:var(--dim);font-weight:500;}
   #status.live{color:var(--green);}
+  #gearBtn{
+    background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer;
+    padding:4px 0 4px 12px;line-height:1;
+  }
+  .hdr-right{display:flex;align-items:center;}
+
+  .weekbar{
+    flex:none;margin-top:2px;margin-bottom:10px;
+    background:var(--green-soft);color:var(--green);
+    border-radius:12px;padding:9px 14px;
+    font-size:13px;font-weight:700;text-align:center;
+    font-variant-numeric:tabular-nums;
+  }
+
+  #settings{
+    display:none;flex:none;background:var(--card);border-radius:16px;
+    box-shadow:var(--shadow);padding:16px;margin:0 16px 10px;
+  }
+  #settings.open{display:block;}
+  .set-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;}
+  .set-row label{font-size:14px;font-weight:600;}
+  .set-row input{
+    width:90px;padding:8px;border-radius:10px;border:1px solid var(--edge);
+    font-size:15px;text-align:right;outline:none;background:var(--bg);color:var(--ink);
+  }
+  .set-btns{display:flex;gap:10px;margin-top:10px;}
+  .set-btns button{
+    flex:1;padding:12px;border-radius:12px;border:1px solid var(--edge);
+    background:var(--bg);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;
+  }
+  #restoreFile{display:none;}
+  .set-note{font-size:11.5px;color:var(--dim);margin-top:10px;line-height:1.5;}
 
   main{flex:1;overflow:hidden;position:relative;}
   .page{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px;}
@@ -79,25 +111,34 @@
   .card-meta{font-size:13px;color:var(--dim);margin-top:3px;font-variant-numeric:tabular-nums;}
   .del{background:none;border:none;color:#B6BEC7;font-size:13px;font-weight:600;padding:8px 0 8px 14px;cursor:pointer;flex:none;}
   .del.armed{color:var(--red);}
-  .rate-row input{
-    width:70px;border:none;background:none;color:var(--green);
-    font-size:13.5px;font-weight:700;outline:none;text-align:center;
-  }
   .empty{text-align:center;color:var(--dim);font-size:14px;padding:28px 20px;line-height:1.6;}
 
   /* ---------- TASKS ---------- */
-  .task-add{display:flex;gap:10px;margin-top:12px;flex:none;}
-  .task-add input{
-    flex:1;padding:15px;border-radius:14px;border:1px solid var(--edge);
+  .task-add{display:flex;flex-direction:column;gap:8px;margin-top:12px;flex:none;}
+  .task-add input[type=text]{
+    width:100%;padding:15px;border-radius:14px;border:1px solid var(--edge);
     background:var(--card);color:var(--ink);font-size:16px;outline:none;box-shadow:var(--shadow);
   }
-  .task-add input:focus{border-color:var(--green);}
+  .task-add input[type=text]:focus{border-color:var(--green);}
   .task-add input::placeholder{color:#A7AFB8;}
-  .task-add button{
-    padding:0 22px;border:none;border-radius:14px;background:var(--green);
+  .task-row2{display:flex;gap:8px;}
+  .task-row2 input[type=date]{
+    flex:1;padding:12px;border-radius:14px;border:1px solid var(--edge);
+    background:var(--card);color:var(--ink);font-size:15px;outline:none;box-shadow:var(--shadow);
+    -webkit-appearance:none;min-height:48px;
+  }
+  .task-row2 button{
+    padding:0 26px;border:none;border-radius:14px;background:var(--green);
     color:#fff;font-size:15px;font-weight:700;cursor:pointer;
     box-shadow:0 4px 12px rgba(31,168,92,.3);
   }
+  .due{
+    display:inline-block;font-size:12px;font-weight:700;margin-top:4px;
+    padding:2px 9px;border-radius:999px;background:var(--bg);color:var(--dim);
+  }
+  .due.today{background:#FCF3E3;color:var(--amber);}
+  .due.late{background:var(--red-soft);color:var(--red);}
+  li.done .due{background:var(--bg);color:#B6BEC7;}
   ul#taskList{list-style:none;margin-top:14px;padding-bottom:20px;}
   ul#taskList li{
     display:flex;align-items:center;gap:13px;
@@ -132,12 +173,6 @@
     font-variant-numeric:tabular-nums;margin-top:10px;
   }
   #shiftLabel{font-size:12.5px;color:var(--dim);margin-top:5px;}
-  .rate-row{
-    display:inline-flex;align-items:center;gap:6px;margin-top:14px;
-    background:var(--green-soft);color:var(--green);
-    padding:7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;
-    border:none;cursor:pointer;
-  }
   #clockBtn{margin-top:14px;}
 
   /* ---------- TAB BAR ---------- */
@@ -159,15 +194,38 @@
 
 <header>
   <h1 id="pageTitle">Mileage</h1>
-  <span id="status">Ready</span>
+  <div class="hdr-right">
+    <span id="status">Ready</span>
+    <button id="gearBtn" aria-label="Settings">&#9881;</button>
+  </div>
 </header>
+
+<div id="settings">
+  <div class="set-row">
+    <label>Hourly wage ($/hr)</label>
+    <input id="setWage" type="number" inputmode="decimal" step="0.01">
+  </div>
+  <div class="set-row">
+    <label>Mileage rate ($/mi)</label>
+    <input id="setMile" type="number" inputmode="decimal" step="0.01">
+  </div>
+  <div class="set-btns">
+    <button id="backupBtn">Backup</button>
+    <button id="restoreBtn">Restore</button>
+    <input id="restoreFile" type="file" accept=".json,application/json">
+  </div>
+  <p class="set-note">Backup saves all trips, shifts, and tasks to a file. Do one every so often — iPhones can clear a web app's saved data if it goes unused for a few weeks.</p>
+</div>
 
 <main>
   <!-- TASKS -->
   <div class="page" id="page-task">
     <div class="task-add">
       <input id="taskInput" type="text" placeholder="Add a task…" enterkeyhint="done">
-      <button id="taskAdd">Add</button>
+      <div class="task-row2">
+        <input id="taskDue" type="date" aria-label="Due date (optional)">
+        <button id="taskAdd">Add</button>
+      </div>
     </div>
     <ul id="taskList"></ul>
     <div class="empty" id="taskEmpty">No tasks yet.</div>
@@ -175,6 +233,7 @@
 
   <!-- MILEAGE -->
   <div class="page active" id="page-mileage">
+    <div class="weekbar" id="weekMiles">This week: 0.0 mi · $0.00</div>
     <div id="map"></div>
     <div class="stats-row">
       <div class="stat"><div class="v" id="miles">0.00</div><div class="l">Miles</div></div>
@@ -191,11 +250,11 @@
 
   <!-- CLOCK -->
   <div class="page" id="page-clock">
+    <div class="weekbar" id="weekClock">This week: 0h 0m · $0.00</div>
     <div class="clock-card">
       <div id="earned">$0.00</div>
       <div id="shiftTime">0:00:00</div>
       <div id="shiftLabel">Not clocked in</div>
-      <button class="rate-row" id="rateBtn">$<span id="rateVal">15.75</span>/hr · edit</button>
     </div>
     <button id="clockBtn" class="bigbtn">CLOCK IN</button>
     <div class="log-head"><h2>Shifts</h2><span class="total" id="shiftTotal"></span></div>
@@ -243,6 +302,33 @@
     });
     return del;
   }
+
+  /* ---------- rates + weekly summaries ---------- */
+  function getRate(){ return load("wage_v1",15.75); }
+  function getMileRate(){ return load("mile_rate_v1",0.70); }
+  function weekStart(){
+    var d=new Date(); d.setHours(0,0,0,0);
+    var day=(d.getDay()+6)%7; // Monday = 0
+    d.setDate(d.getDate()-day);
+    return d.getTime();
+  }
+  function renderWeek(){
+    var ws=weekStart();
+    var mi=0;
+    load("trips_v1",[]).forEach(function(t){ if(t.date>=ws) mi+=t.miles; });
+    $("weekMiles").textContent="This week: "+mi.toFixed(1)+" mi · $"+(mi*getMileRate()).toFixed(2);
+
+    var mins=0,earned=0;
+    load("shifts_v1",[]).forEach(function(s){ if(s.in>=ws){ mins+=s.mins; earned+=(s.earned||0); } });
+    var start=load("shift_start_v1",null);
+    if(start && start>=ws){
+      var ms=Date.now()-start;
+      mins+=Math.floor(ms/60000);
+      earned+=ms/3600000*getRate();
+    }
+    $("weekClock").textContent="This week: "+Math.floor(mins/60)+"h "+(mins%60)+"m · $"+earned.toFixed(2);
+  }
+  setInterval(renderWeek,60000);
 
   /* ---------- tabs ---------- */
   var navBtns=document.querySelectorAll("nav button");
@@ -377,7 +463,8 @@
       total+=t.miles;
       var li=document.createElement("li");
       var left=document.createElement("div");
-      var main=document.createElement("div");main.className="card-main";main.textContent=t.miles.toFixed(2)+" mi";
+      var main=document.createElement("div");main.className="card-main";
+      main.textContent=t.miles.toFixed(2)+" mi · $"+(t.miles*getMileRate()).toFixed(2);
       var d=new Date(t.date);
       var meta=document.createElement("div");meta.className="card-meta";
       meta.textContent=d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" · "+
@@ -388,60 +475,78 @@
       });
       li.appendChild(left);li.appendChild(del);ul.appendChild(li);
     });
-    $("tripTotal").textContent=trips.length?"Total "+total.toFixed(1)+" mi":"";
+    $("tripTotal").textContent=trips.length?"Total "+total.toFixed(1)+" mi · $"+(total*getMileRate()).toFixed(2):"";
+    renderWeek();
   }
 
   /* ================= TASKS ================= */
-  function renderTasks(){
+  function getTasks(){
     var tasks=load("tasks_v1",[]);
+    var changed=false;
+    tasks.forEach(function(t){ if(!t.id){ t.id="t"+Math.random().toString(36).slice(2,10); changed=true; } });
+    if(changed) save("tasks_v1",tasks);
+    return tasks;
+  }
+  function dueBadge(due){
+    // due is "YYYY-MM-DD"
+    var parts=due.split("-");
+    var d=new Date(+parts[0],+parts[1]-1,+parts[2]);
+    var today=new Date(); today.setHours(0,0,0,0);
+    var diff=Math.round((d-today)/86400000);
+    var span=document.createElement("span");
+    span.className="due";
+    if(diff<0){ span.classList.add("late"); span.textContent="Overdue · "+d.toLocaleDateString(undefined,{month:"short",day:"numeric"}); }
+    else if(diff===0){ span.classList.add("today"); span.textContent="Due today"; }
+    else if(diff===1){ span.textContent="Due tomorrow"; }
+    else { span.textContent="Due "+d.toLocaleDateString(undefined,{month:"short",day:"numeric"}); }
+    return span;
+  }
+  function renderTasks(){
+    var tasks=getTasks().slice();
+    // Not-done first; within each group, dated tasks soonest-first, undated last
+    tasks.sort(function(a,b){
+      if(!!a.done!==!!b.done) return a.done?1:-1;
+      if(a.due&&b.due) return a.due<b.due?-1:(a.due>b.due?1:0);
+      if(a.due) return -1;
+      if(b.due) return 1;
+      return 0;
+    });
     var ul=$("taskList"); ul.innerHTML="";
     $("taskEmpty").style.display=tasks.length?"none":"block";
-    tasks.forEach(function(t,i){
+    tasks.forEach(function(t){
       var li=document.createElement("li"); if(t.done)li.classList.add("done");
       var chk=document.createElement("button");chk.className="chk";
       chk.addEventListener("click",function(){
-        var a=load("tasks_v1",[]);a[i].done=!a[i].done;save("tasks_v1",a);renderTasks();
+        var a=getTasks();
+        a.forEach(function(x){ if(x.id===t.id) x.done=!x.done; });
+        save("tasks_v1",a);renderTasks();
       });
-      var txt=document.createElement("div");txt.className="task-text";txt.textContent=t.text;
+      var mid=document.createElement("div");mid.className="task-text";
+      var txt=document.createElement("div");txt.textContent=t.text;
+      mid.appendChild(txt);
+      if(t.due) mid.appendChild(dueBadge(t.due));
       var del=makeDelete(function(){
-        var a=load("tasks_v1",[]);a.splice(i,1);save("tasks_v1",a);renderTasks();
+        var a=getTasks().filter(function(x){return x.id!==t.id;});
+        save("tasks_v1",a);renderTasks();
       });
-      li.appendChild(chk);li.appendChild(txt);li.appendChild(del);ul.appendChild(li);
+      li.appendChild(chk);li.appendChild(mid);li.appendChild(del);ul.appendChild(li);
     });
   }
   function addTask(){
     var v=$("taskInput").value.trim();
     if(!v)return;
-    var a=load("tasks_v1",[]);a.unshift({text:v,done:false});save("tasks_v1",a);
-    $("taskInput").value="";renderTasks();
+    var a=getTasks();
+    a.unshift({id:"t"+Math.random().toString(36).slice(2,10), text:v, done:false, due:$("taskDue").value||null});
+    save("tasks_v1",a);
+    $("taskInput").value="";$("taskDue").value="";
+    renderTasks();
   }
   $("taskAdd").addEventListener("click",addTask);
   $("taskInput").addEventListener("keydown",function(e){if(e.key==="Enter"){addTask();this.blur();}});
 
   /* ================= CLOCK + EARNINGS ================= */
   var clockTimer=null;
-  function getRate(){ return load("wage_v1",15.75); }
   function getShiftStart(){ return load("shift_start_v1",null); }
-
-  $("rateVal").textContent=getRate().toFixed(2);
-  $("rateBtn").addEventListener("click",function(){
-    if(document.getElementById("rateInput"))return; // already editing
-    var span=$("rateVal");
-    var inp=document.createElement("input");
-    inp.id="rateInput";inp.type="number";inp.inputMode="decimal";inp.step="0.01";
-    inp.value=getRate().toFixed(2);
-    span.textContent="";span.appendChild(inp);
-    inp.focus();inp.select();
-    function commit(){
-      var n=parseFloat(inp.value);
-      if(!isNaN(n)&&n>0&&n<1000) save("wage_v1",n);
-      span.textContent=getRate().toFixed(2);
-      tickClock();
-    }
-    inp.addEventListener("blur",commit);
-    inp.addEventListener("keydown",function(e){if(e.key==="Enter")inp.blur();});
-    inp.addEventListener("click",function(e){e.stopPropagation();});
-  });
 
   function renderClock(){
     var start=getShiftStart();
@@ -506,10 +611,74 @@
       li.appendChild(left);li.appendChild(del);ul.appendChild(li);
     });
     $("shiftTotal").textContent=shifts.length?Math.floor(totalMins/60)+"h "+(totalMins%60)+"m · $"+totalEarned.toFixed(2):"";
+    renderWeek();
+  }
+
+  /* ================= SETTINGS / BACKUP ================= */
+  $("gearBtn").addEventListener("click",function(){
+    var s=$("settings");
+    if(!s.classList.contains("open")){
+      $("setWage").value=getRate().toFixed(2);
+      $("setMile").value=getMileRate().toFixed(2);
+    }
+    s.classList.toggle("open");
+  });
+  $("setWage").addEventListener("change",function(){
+    var n=parseFloat(this.value);
+    if(!isNaN(n)&&n>0&&n<1000){ save("wage_v1",n); tickClock(); renderShifts(); }
+  });
+  $("setMile").addEventListener("change",function(){
+    var n=parseFloat(this.value);
+    if(!isNaN(n)&&n>=0&&n<100){ save("mile_rate_v1",n); renderTrips(); }
+  });
+  $("backupBtn").addEventListener("click",function(){
+    var data={
+      trips:load("trips_v1",[]), shifts:load("shifts_v1",[]),
+      tasks:load("tasks_v1",[]), wage:getRate(), mileRate:getMileRate(),
+      shiftStart:load("shift_start_v1",null), savedAt:new Date().toISOString()
+    };
+    var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="tracker-backup-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(a);a.click();a.remove();
+  });
+  $("restoreBtn").addEventListener("click",function(){ $("restoreFile").click(); });
+  $("restoreFile").addEventListener("change",function(){
+    var f=this.files[0]; if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var d=JSON.parse(r.result);
+        if(!d || !Array.isArray(d.trips)) throw 0;
+        save("trips_v1",d.trips); save("shifts_v1",d.shifts||[]);
+        save("tasks_v1",d.tasks||[]);
+        if(d.wage) save("wage_v1",d.wage);
+        if(d.mileRate!=null) save("mile_rate_v1",d.mileRate);
+        if(d.shiftStart!==undefined) save("shift_start_v1",d.shiftStart);
+        renderTrips();renderTasks();renderShifts();renderClock();
+        $("status").textContent="Backup restored";
+      }catch(e){ $("status").textContent="That file isn't a valid backup"; }
+    };
+    r.readAsText(f);
+    this.value="";
+  });
+
+  /* ---------- one-tap clock-in link (?clockin / ?clockout) ---------- */
+  var params=new URLSearchParams(location.search);
+  if(params.has("clockin") || params.has("clockout")){
+    document.querySelector('nav button[data-page="clock"]').click();
+    if(params.has("clockin") && !getShiftStart()){
+      save("shift_start_v1",Date.now());
+    }
+    if(params.has("clockout") && getShiftStart()){
+      $("clockBtn").click();
+    }
+    history.replaceState(null,"",location.pathname); // clean the URL so reloads don't re-trigger
   }
 
   /* ---------- boot ---------- */
-  renderTrips();renderTasks();renderClock();renderShifts();
+  renderTrips();renderTasks();renderClock();renderShifts();renderWeek();
   startWatch();
 })();
 </script>
